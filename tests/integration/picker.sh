@@ -28,7 +28,7 @@ for _ in {1..50}; do [[ $(call matches) != '[]' ]] && break; sleep .1; done
 m=$(call matches)
 [[ $m == '["KTLX","K'* && $m == *KOUN* && $m == *KCRI* && $m != *mrms-conus* ]] || fail "Empty query did not list the nearest stations first without MRMS: $m"
 # This IPC field counts the station table; mosaic matches are checked above.
-expect 'Empty query counts the station table' '{"open":true,"query":"","selected":0,"total":163,"focused":true}' "$(call status)"
+expect 'Empty query counts the station table' '{"open":true,"query":"","selected":0,"total":175,"focused":true}' "$(call status)"
 call open mrms
 m=$(call matches)
 [[ $m == *mrms-conus* ]] || fail "mrms did not list the NOAA mosaic: $m"

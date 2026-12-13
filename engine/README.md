@@ -5,16 +5,21 @@ versioning are in [docs/RELEASING.md](../docs/RELEASING.md).
 
 ## Architecture
 
-The binary embeds Natural Earth geography, `data/sites.json`, and
+The binary embeds Natural Earth geography, `data/sites.json`, `data/fmi-sites.json`, and
 `data/product.json` (the product, palette, and frame template). It embeds no
 archived radar. Compiled radar sources live in `src/source.rs`: PolarFamily
-NEXRAD and each GridFamily mosaic (OPERA and MRMS) are registry entries. A
+NEXRAD and FMI, and each GridFamily mosaic (OPERA and MRMS), are registry entries. A
 daemon starts with no selection; `select_site` or `select_source` starts
 the matching poller. An `OMASTORM_ARCHIVE` scan is decoded at startup and
 labeled archived.
 Missing build data
 produces an error naming `scripts/extract-fixtures.sh`; vendored archives and checksums
 are described in [data/README.md](../data/README.md).
+
+`src/fmi.rs` polls FMI's open ODIM H5rad 2.3 PVOL bucket for the 12 Finnish
+single-station radars (CC BY 4.0) using bounded, ETag-pinned HTTP Range reads
+through the pure-Rust `hdf5-reader` crate, decoding only the lowest `DBZH`
+polar scan into the shared `Sweep` texture path.
 
 `src/mrms.rs` decodes NOAA MRMS CONUS QC base reflectivity into grid frames;
 `src/mrms/live.rs` retrieves its newest valid observation first and fills a

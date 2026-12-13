@@ -1,0 +1,103 @@
+{
+  "source": "https://fmi-opendata-radar-volume-hdf5.s3-eu-west-1.amazonaws.com/",
+  "retrieved": "2026-12-13",
+  "notes": "Twelve Finnish Meteorological Institute (FMI) single-station C-band Doppler weather radars publishing open ODIM H5rad 2.3 PVOL volumes (CC BY 4.0). Coordinates and antenna heights (altM) come from each station's live /where group; lowest DBZH scan nominal range is 250 km.",
+  "sites": [
+    {
+      "id": "FIANJ",
+      "name": "Anjalankoski",
+      "state": "FI",
+      "lat": 60.90387,
+      "lon": 27.10806,
+      "altM": 139.0
+    },
+    {
+      "id": "FIKAN",
+      "name": "Kankaanpää",
+      "state": "FI",
+      "lat": 61.81081,
+      "lon": 22.50203,
+      "altM": 175.0
+    },
+    {
+      "id": "FIKAU",
+      "name": "Kaunispää",
+      "state": "FI",
+      "lat": 68.43443,
+      "lon": 27.44399,
+      "altM": 463.0
+    },
+    {
+      "id": "FIKES",
+      "name": "Kesälahti",
+      "state": "FI",
+      "lat": 61.906992,
+      "lon": 29.79772,
+      "altM": 174.0
+    },
+    {
+      "id": "FIKOR",
+      "name": "Korpo",
+      "state": "FI",
+      "lat": 60.12847,
+      "lon": 21.64338,
+      "altM": 61.0
+    },
+    {
+      "id": "FIKUO",
+      "name": "Kuopio",
+      "state": "FI",
+      "lat": 62.8626,
+      "lon": 27.38147,
+      "altM": 268.0
+    },
+    {
+      "id": "FILUO",
+      "name": "Luosto",
+      "state": "FI",
+      "lat": 67.1391,
+      "lon": 26.896916,
+      "altM": 533.0
+    },
+    {
+      "id": "FINUR",
+      "name": "Nurmes",
+      "state": "FI",
+      "lat": 63.83786,
+      "lon": 29.44893,
+      "altM": 323.0
+    },
+    {
+      "id": "FIPET",
+      "name": "Petäjävesi",
+      "state": "FI",
+      "lat": 62.30452,
+      "lon": 25.44009,
+      "altM": 271.0
+    },
+    {
+      "id": "FIUTA",
+      "name": "Utajärvi",
+      "state": "FI",
+      "lat": 64.77493,
+      "lon": 26.31888,
+      "altM": 118.0
+    },
+    {
+      "id": "FIVIH",
+      "name": "Vihti",
+      "state": "FI",
+      "lat": 60.55619,
+      "lon": 24.495592,
+      "altM": 181.0
+    },
+    {
+      "id": "FIVIM",
+      "name": "Vimpeli",
+      "state": "FI",
+      "lat": 63.10484,
+      "lon": 23.82086,
+      "altM": 200.0
+    }
+  ]
+}

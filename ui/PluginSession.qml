@@ -466,8 +466,18 @@ QtObject {
         applyRadar();
     }
 
+    function siteSourceId(id) {
+        var upper = String(id || "").trim().toUpperCase();
+        var sites = engine && engine.sites ? engine.sites : [];
+        for (var i = 0; i < sites.length; i++) {
+            if (sites[i].id === upper && sites[i].sourceId)
+                return sites[i].sourceId;
+        }
+        return "nexrad";
+    }
+
     function chooseRadar(id, lat, lon, name) {
-        chooseLock(Location.polarLock(id), lat, lon, name);
+        chooseLock(Location.polarLock(id, siteSourceId(id)), lat, lon, name);
     }
 
     function chooseMosaic(id, lat, lon, name) {

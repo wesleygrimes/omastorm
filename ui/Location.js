@@ -221,9 +221,10 @@ function configCenter(values) {
         ? { lat: values.center_lat, lon: values.center_lon } : null;
 }
 
-function polarLock(siteId) {
+function polarLock(siteId, sourceId) {
     var id = String(siteId || "").trim().toUpperCase();
-    return id ? { sourceId: "nexrad", target: { kind: "site", siteId: id } } : null;
+    var src = typeof sourceId === "string" && sourceId.trim() ? sourceId.trim() : "nexrad";
+    return id ? { sourceId: src, target: { kind: "site", siteId: id } } : null;
 }
 function mosaicLock(sourceId) {
     var id = String(sourceId || "").trim();
@@ -234,7 +235,7 @@ function parseLock(value) {
     if (typeof value === "string") return polarLock(value);
     if (!value || typeof value !== "object") return null;
     if (typeof value.sourceId !== "string" || !value.target || typeof value.target !== "object") return null;
-    if (value.target.kind === "site") return polarLock(value.target.siteId);
+    if (value.target.kind === "site") return polarLock(value.target.siteId, value.sourceId);
     if (value.target.kind === "mosaic") return mosaicLock(value.sourceId);
     return null;
 }

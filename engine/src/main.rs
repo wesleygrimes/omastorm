@@ -1,6 +1,7 @@
 mod catalog;
 mod cog;
 mod envelope;
+mod fmi;
 mod grid_fixture;
 mod live;
 mod live_index;
@@ -643,10 +644,17 @@ impl Shared {
             return;
         }
         if let Some(site) = self.polar_site_id().map(str::to_owned) {
+            let source_id = self
+                .state
+                .selection
+                .as_ref()
+                .map(|s| s.source_id.clone())
+                .unwrap_or_else(|| "nexrad".into());
             eprintln!("{} Live {site}: {why}", iso(now_ms()));
             self.abort_live();
             let cached: Vec<i64> = self.timeline.stored.iter().map(|e| e.start_ms).collect();
-            self.live = self.registry.nexrad.poll(
+            self.live = self.registry.poll_polar(
+                &source_id,
                 &AdapterTarget::Site {
                     site_id: site.clone(),
                 },
@@ -774,7 +782,11 @@ impl Shared {
         self.pending = None;
         self.state.playing = false;
         self.state.selection = Some(Selection {
-            source_id: "nexrad".into(),
+            source_id: if station.source_id.is_empty() {
+                "nexrad".into()
+            } else {
+                station.source_id
+            },
             target: AdapterTarget::Site {
                 site_id: station.id,
             },
