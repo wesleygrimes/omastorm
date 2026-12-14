@@ -28,6 +28,15 @@ assert.equal(Location.rankMosaics(mosaics, '', 35.4, -97.5, true, 'mrms-conus', 
 assert.equal(Location.rankMosaics(mosaics, '', 50, 10, true, '', 4, false)[0].id, 'opera');
 assert.equal(Location.coveringMosaic(mosaics, 35.4, -97.5).id, 'mrms-conus');
 assert.equal(Location.coveringMosaic(mosaics, 61, -150), null);
+// Polar locks carry their sourceId (FMI vs NEXRAD) through parseLock and lockEquals.
+const fmiLock = Location.polarLock('fianj', 'fmi');
+assert.equal(JSON.stringify(fmiLock), JSON.stringify({ sourceId: 'fmi', target: { kind: 'site', siteId: 'FIANJ' } }));
+assert.equal(JSON.stringify(Location.parseLock(fmiLock)), JSON.stringify(fmiLock));
+assert.equal(Location.lockEquals(fmiLock, Location.polarLock('FIANJ', 'fmi')), true);
+assert.equal(Location.lockEquals(fmiLock, Location.polarLock('FIANJ', 'nexrad')), false);
+assert.equal(JSON.stringify(Location.parseLock('KTLX')), JSON.stringify({ sourceId: 'nexrad', target: { kind: 'site', siteId: 'KTLX' } }));
+const Sites = moduleBody('Sites');
+assert.equal(Sites.place({ name: 'Anjalankoski', state: 'FI' }), 'ANJALANKOSKI, FINLAND');
 const Keys = moduleBody('Keys');
 assert.equal(Keys.resolve({play:'Space',unknown:'x'}, x=>x).errors.length, 1);
 assert.equal(Keys.resolve({play:'h'}, x=>x).errors.length, 1);

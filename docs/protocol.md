@@ -510,7 +510,7 @@ wttr.in after an explicit click, not an engine command.
 `hello` additionally includes `pid`, `build` (an opaque fingerprint),
 `sitesSource`, `sitesRetrieved`, and `sitesNotes`. These allow the launcher to
 identify an existing build and preserve the station snapshot's provenance.
-The 163-site snapshot includes archived/test sites, not an availability list.
+The station snapshot (163 NEXRAD sites plus 12 FMI sites) includes archived/test sites, not an availability list.
 `frame.site` retains the scan's measured coordinates.
 
 On disconnect the UI hides radar and retries; on an unknown version it

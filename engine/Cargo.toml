@@ -14,6 +14,9 @@ libc = "0.2"
 nexrad-data = { version = "=1.0.0-rc.7", default-features = false, features = ["nexrad-model", "aws"] }
 nexrad-decode = "=1.0.0-rc.3"
 nexrad-model = "=1.0.0-rc.2"
+# FMI ODIM HDF5 polar volumes: pure-Rust, read-only decoder with no C
+# dependencies; disabling default features drops `rayon` and `lz4_flex`.
+hdf5-reader = { version = "=0.13.0", default-features = false }
 png = "0.18"
 # OPERA COMP COG tiles are Adobe Deflate; already in the tree through `png`.
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
@@ -54,3 +57,6 @@ tokio = { version = "1.53", features = ["test-util"] }
 # Verifies the fixture's hash against `golden/ktlx-20130520/sweep0.json`;
 # already in the tree through nexrad-decode.
 sha2 = "0.10"
+# Synthesizes ODIM HDF5 polar volume fixtures in FMI unit tests without
+# vendoring provider data.
+hdf5-writer = "=0.13.0"

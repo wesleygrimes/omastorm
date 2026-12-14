@@ -169,6 +169,7 @@ pub enum MosaicStartError {
 /// Every adapter this build compiled. Enum dispatch, no boxed futures.
 pub struct SourceRegistry {
     pub nexrad: Nexrad,
+    pub fmi: crate::fmi::Fmi,
     pub opera: crate::opera::Opera,
     pub mrms: crate::mrms::Mrms,
     pub fixture: crate::grid_fixture::FixtureMosaic,
@@ -178,15 +179,17 @@ impl SourceRegistry {
     pub fn compiled() -> Self {
         Self {
             nexrad: Nexrad::new(),
+            fmi: crate::fmi::Fmi::new(),
             opera: crate::opera::Opera::new(),
             mrms: crate::mrms::Mrms::new(),
             fixture: crate::grid_fixture::FixtureMosaic::new(),
         }
     }
 
-    pub fn adapters(&self) -> [AdapterRef<'_>; 4] {
+    pub fn adapters(&self) -> [AdapterRef<'_>; 5] {
         [
             AdapterRef::Nexrad(&self.nexrad),
+            AdapterRef::Fmi(&self.fmi),
             AdapterRef::Grid(GridRef::Opera(&self.opera)),
             AdapterRef::Grid(GridRef::FixtureMosaic(&self.fixture)),
             AdapterRef::Grid(GridRef::Mrms(&self.mrms)),
@@ -201,7 +204,9 @@ impl SourceRegistry {
     }
 
     pub fn hello_sites(&self) -> Vec<Station> {
-        self.nexrad.hello_sites()
+        let mut sites = self.nexrad.hello_sites();
+        sites.extend(self.fmi.hello_sites());
+        sites
     }
 
     pub fn get(&self, id: &str) -> Option<AdapterRef<'_>> {
@@ -227,8 +232,23 @@ impl SourceRegistry {
     pub fn mosaic_start(&self, id: &str) -> Result<MosaicStart, MosaicStartError> {
         match self.get(id) {
             None => Err(MosaicStartError::Unknown),
-            Some(AdapterRef::Nexrad(_)) => Err(MosaicStartError::Polar),
+            Some(AdapterRef::Nexrad(_) | AdapterRef::Fmi(_)) => Err(MosaicStartError::Polar),
             Some(AdapterRef::Grid(grid)) => Ok(grid.start()),
+        }
+    }
+
+    pub fn poll_polar(
+        &self,
+        source_id: &str,
+        target: &AdapterTarget,
+        events: mpsc::Sender<live::Event>,
+        cached: Vec<i64>,
+        skip_known: bool,
+    ) -> Option<JoinHandle<()>> {
+        match self.get(source_id)? {
+            AdapterRef::Nexrad(a) => a.poll(target, events, cached, skip_known),
+            AdapterRef::Fmi(a) => a.poll(target, events, cached, skip_known),
+            AdapterRef::Grid(_) => None,
         }
     }
 
@@ -240,14 +260,14 @@ impl SourceRegistry {
     ) -> Option<JoinHandle<()>> {
         match self.get(id)? {
             AdapterRef::Grid(grid) => grid.poll(events, retained),
-            AdapterRef::Nexrad(_) => None,
+            AdapterRef::Nexrad(_) | AdapterRef::Fmi(_) => None,
         }
     }
 
     pub fn history_policy(&self, id: &str) -> Option<HistoryPolicy> {
         match self.get(id)? {
             AdapterRef::Grid(grid) => grid.history_policy(),
-            AdapterRef::Nexrad(_) => None,
+            AdapterRef::Nexrad(_) | AdapterRef::Fmi(_) => None,
         }
     }
 
@@ -267,6 +287,7 @@ impl SourceRegistry {
 
 pub enum AdapterRef<'a> {
     Nexrad(&'a Nexrad),
+    Fmi(&'a crate::fmi::Fmi),
     Grid(GridRef<'a>),
 }
 
@@ -282,6 +303,7 @@ impl<'a> AdapterRef<'a> {
     pub fn id(&self) -> &str {
         match self {
             Self::Nexrad(a) => a.id,
+            Self::Fmi(a) => a.id,
             Self::Grid(grid) => grid.id(),
         }
     }
@@ -298,6 +320,16 @@ impl<'a> AdapterRef<'a> {
                 selection_priority: None,
                 coverage: None,
             },
+            Self::Fmi(a) => SourceInfo {
+                id: a.id.to_owned(),
+                family: Family::Polar,
+                kind: Kind::Site,
+                default_product_class: ProductClass::Reflectivity,
+                name: a.name.to_owned(),
+                attribution: a.attribution.to_owned(),
+                selection_priority: None,
+                coverage: None,
+            },
             Self::Grid(grid) => grid_source_info(grid.metadata()),
         }
     }
@@ -305,6 +337,7 @@ impl<'a> AdapterRef<'a> {
     fn covering_candidates(&self) -> Vec<Candidate> {
         match self {
             Self::Nexrad(a) => a.site_candidates(),
+            Self::Fmi(a) => a.site_candidates(),
             Self::Grid(grid) => grid.covering_candidate().into_iter().collect(),
         }
     }

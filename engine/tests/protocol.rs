@@ -131,36 +131,55 @@ fn fixture_transport_and_shared_commands() {
     assert_eq!(hello["v"], 2);
     assert_eq!(hello["build"].as_str().unwrap().len(), 16);
     let sites = hello["sites"].as_array().unwrap();
-    assert_eq!(sites.len(), 163);
+    assert_eq!(sites.len(), 175);
     let mut ids = std::collections::HashSet::new();
+    let mut nexrad_count = 0usize;
+    let mut fmi_count = 0usize;
     for site in sites {
         assert!(ids.insert(site["id"].as_str().unwrap()));
-        assert_eq!(site["sourceId"], "nexrad");
         assert_eq!(site["coverage"]["kind"], "circle");
-        assert_eq!(site["coverage"]["radiusKm"].as_f64(), Some(460.0));
+        match site["sourceId"].as_str().unwrap() {
+            "nexrad" => {
+                nexrad_count += 1;
+                assert_eq!(site["coverage"]["radiusKm"].as_f64(), Some(460.0));
+            }
+            "fmi" => {
+                fmi_count += 1;
+                assert_eq!(site["coverage"]["radiusKm"].as_f64(), Some(250.0));
+            }
+            other => panic!("unexpected site sourceId {other}"),
+        }
         assert!((-90.0..=90.0).contains(&site["lat"].as_f64().unwrap()));
         assert!((-180.0..=180.0).contains(&site["lon"].as_f64().unwrap()));
         assert!(site["altM"].as_f64().unwrap() > -500.0);
     }
-    for id in ["KTLX", "PABC", "PHKI", "PGUA", "TJUA", "RKJK", "LPLA"] {
+    assert_eq!(nexrad_count, 163);
+    assert_eq!(fmi_count, 12);
+    for id in [
+        "KTLX", "PABC", "PHKI", "PGUA", "TJUA", "RKJK", "LPLA", "FIANJ", "FIVIH", "FIKAU",
+    ] {
         assert!(ids.contains(id));
     }
     let sources = hello["sources"].as_array().unwrap();
-    assert_eq!(sources.len(), 4);
+    assert_eq!(sources.len(), 5);
     assert_eq!(sources[0]["id"], "nexrad");
     assert_eq!(sources[0]["family"], "polar");
     assert_eq!(sources[0]["kind"], "site");
-    assert_eq!(sources[1]["id"], "opera");
-    assert_eq!(sources[1]["family"], "grid");
-    assert_eq!(sources[1]["kind"], "mosaic");
-    assert_eq!(sources[1]["selectionPriority"], 10);
-    assert_eq!(sources[1]["attribution"], "EUMETNET OPERA");
-    assert_eq!(sources[1]["coverage"]["kind"], "box");
-    assert_eq!(sources[2]["id"], "fixture-mosaic");
+    assert_eq!(sources[1]["id"], "fmi");
+    assert_eq!(sources[1]["family"], "polar");
+    assert_eq!(sources[1]["kind"], "site");
+    assert_eq!(sources[1]["attribution"], "FMI (CC BY 4.0)");
+    assert_eq!(sources[2]["id"], "opera");
     assert_eq!(sources[2]["family"], "grid");
     assert_eq!(sources[2]["kind"], "mosaic");
-    assert_eq!(sources[2]["selectionPriority"], 100);
+    assert_eq!(sources[2]["selectionPriority"], 10);
+    assert_eq!(sources[2]["attribution"], "EUMETNET OPERA");
     assert_eq!(sources[2]["coverage"]["kind"], "box");
+    assert_eq!(sources[3]["id"], "fixture-mosaic");
+    assert_eq!(sources[3]["family"], "grid");
+    assert_eq!(sources[3]["kind"], "mosaic");
+    assert_eq!(sources[3]["selectionPriority"], 100);
+    assert_eq!(sources[3]["coverage"]["kind"], "box");
     let mrms = sources.iter().find(|s| s["id"] == "mrms-conus").unwrap();
     assert_eq!(mrms["family"], "grid");
     assert_eq!(mrms["kind"], "mosaic");
@@ -938,4 +957,36 @@ fn metar_query_is_a_sender_reply() {
     assert_eq!(s["type"], "state");
     assert_eq!(s["navigation"]["locked"], true);
     assert!(s.get("error").is_none());
+}
+
+#[test]
+fn view_center_over_finland_selects_fmi_and_explicit_lock_works() {
+    let _serial = serial();
+    let engine = Engine::start_lean();
+    let mut client = engine.connect();
+    let _hello = read(&mut client);
+    let _initial = read(&mut client);
+
+    // Automatic selection over Helsinki prefers FMI polar (FIVIH) over OPERA.
+    send(
+        &mut client,
+        json!({"type": "view_center", "lat": 60.1699, "lon": 24.9384}),
+    );
+    let helsinki = state(&mut client, |v| {
+        v["selection"]["sourceId"] == "fmi" && v["selection"]["target"]["siteId"] == "FIVIH"
+    });
+    assert_eq!(helsinki["selection"]["target"]["kind"], "site");
+
+    // Explicit station lock via select_site selects FMI station FIANJ.
+    send(&mut client, json!({"type": "select_site", "id": "FIANJ"}));
+    let locked = state(&mut client, |v| {
+        v["selection"]["sourceId"] == "fmi" && v["selection"]["target"]["siteId"] == "FIANJ"
+    });
+    assert_eq!(locked["selection"]["target"]["kind"], "site");
+
+    // select_source rejects polar source ID "fmi" just like "nexrad".
+    send(&mut client, json!({"type": "select_source", "id": "fmi"}));
+    let err = read(&mut client);
+    assert_eq!(err["type"], "error");
+    assert_eq!(err["command"], "select_source");
 }
