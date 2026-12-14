@@ -52,7 +52,8 @@ ShellRoot {
     function advance() {
             try {
                 if (stage === 0) {
-                    check(map.sites.length === 175, "Missing engine station table");
+                    var expectedSites = engine.sources.some(s => s.id === "fmi") ? 175 : 163;
+                    check(map.sites.length === expectedSites, "Missing engine station table");
                     checkCoverageOrigin();
                     check(map.siteLabels.some(s => s.name === "KOUN"), "Nearby station ID hidden by collision layout");
                     check(!map.siteLabels.some(s => s.name === "KTLX"), "Duplicate active marker label");

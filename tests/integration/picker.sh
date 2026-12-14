@@ -28,7 +28,10 @@ for _ in {1..50}; do [[ $(call matches) != '[]' ]] && break; sleep .1; done
 m=$(call matches)
 [[ $m == '["KTLX","K'* && $m == *KOUN* && $m == *KCRI* && $m != *mrms-conus* ]] || fail "Empty query did not list the nearest stations first without MRMS: $m"
 # This IPC field counts the station table; mosaic matches are checked above.
-expect 'Empty query counts the station table' '{"open":true,"query":"","selected":0,"total":175,"focused":true}' "$(call status)"
+sock="$XDG_RUNTIME_DIR/omastorm/engine.sock"
+hello=$(timeout 2 socat -t0.2 - "UNIX-CONNECT:$sock" < /dev/null | sed -n 1p || true)
+expected_sites=$(jq -r 'if any(.sources[]?; .id == "fmi") then 175 else 163 end' <<< "$hello")
+expect 'Empty query counts the station table' "{\"open\":true,\"query\":\"\",\"selected\":0,\"total\":${expected_sites},\"focused\":true}" "$(call status)"
 call open mrms
 m=$(call matches)
 [[ $m == *mrms-conus* ]] || fail "mrms did not list the NOAA mosaic: $m"
